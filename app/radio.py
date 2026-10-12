@@ -25,6 +25,7 @@ class RadioReceiver:
         self._thread = None
 
     def start(self):
+        print(f"Radio mode: {self.mode}", flush=True)
         if self.mode == "disabled":
             return
 
@@ -57,6 +58,7 @@ class RadioReceiver:
             self._stop.wait(5)
 
     def _run_hardware(self):
+        print("Hardware radio thread started", flush=True)
         port = os.getenv("LORA_SERIAL_PORT", "/dev/serial0")
         baudrate = int(os.getenv("LORA_BAUDRATE", "9600"))
         node_id = "node-01"
