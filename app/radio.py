@@ -1,6 +1,9 @@
 import os
 import threading
 import time
+import json
+import logging
+import serial
 
 from .models import SensorReading
 
@@ -54,20 +57,34 @@ class RadioReceiver:
             self._stop.wait(5)
 
     def _run_hardware(self):
-        """
-        Replace this loop with the API for the selected LoRa HAT.
+        port = os.getenv("LORA_SERIAL_PORT", "/dev/serial0")
+        baudrate = int(os.getenv("LORA_BAUDRATE", "9600"))
 
-        Expected decoded payload:
-        {
-          "node_id": "node-01",
-          "distance_cm": 143.2,
-          "water_level_cm": 56.8,
-          "battery_v": 4.01,
-          "relay_hops": 2
-        }
+        logging.basicConfig(level=logging.INFO)
+        logger = logging.getLogger(__name__)
 
-        RSSI and SNR can be added from the receiver/HAT metadata before
-        constructing SensorReading.
-        """
-        while not self._stop.is_set():
-            time.sleep(1)
+        try:
+            radio = serial.Serial(port, baudrate, timeout=0.5)
+        except serial.SerialException:
+            logger.exception("Could not open LoRa UART %s", port)
+            return
+
+        logger.info("LoRa UART listening on %s at %s baud", port, baudrate)
+
+        with radio:
+            while not self._stop.is_set():
+                raw_packet = radio.readline()
+
+                if not raw_packet:
+                    continue
+
+                logger.info("Raw LoRa packet: %r", raw_packet)
+
+                try:
+                    payload = json.loads(raw_packet.decode("utf-8").strip())
+                    reading = SensorReading.model_validate(payload)
+                except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
+                    logger.warning("Ignoring invalid LoRa packet: %s", error)
+                    continue
+
+                self.storage.insert_reading(reading)
