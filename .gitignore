@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+.venv/
+database.rules.json
+serviceAccountKey.json

@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light;
+  --ink: #17231f;
+  --muted: #6c7b75;
+  --line: #dce5df;
+  --paper: #f4f7f3;
+  --panel: #ffffff;
+  --green: #237a58;
+  --green-soft: #dcefe4;
+  --blue: #26708a;
+  --blue-soft: #dceff4;
+  --amber: #b87918;
+  --amber-soft: #fff0d2;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); }
+.shell { max-width: 1180px; margin: 0 auto; padding: 42px 24px 28px; }
+.topbar, .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.eyebrow { margin: 0 0 9px; color: var(--green); font: 700 11px/1.2 system-ui, sans-serif; letter-spacing: .12em; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 8px; font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 400; line-height: .95; letter-spacing: -.04em; }
+h2 { margin-bottom: 0; font-size: 2rem; font-weight: 400; }
+.subtitle, .muted { color: var(--muted); }
+.subtitle { margin-bottom: 0; font-size: 1.05rem; }
+.connection { display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font: 600 12px system-ui, sans-serif; white-space: nowrap; }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
+.connection[data-state="connected"] .status-dot { background: var(--green); }
+.connection[data-state="offline"] .status-dot { background: #c44b3c; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 48px 0 66px; }
+.summary-card { min-height: 150px; padding: 21px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.summary-card.accent-water { background: var(--blue-soft); border-color: #c2e0e8; }
+.summary-card.accent-battery { background: var(--amber-soft); border-color: #f0ddb7; }
+.label, .muted, footer { font: 600 11px system-ui, sans-serif; letter-spacing: .04em; }
+.label { display: block; margin-bottom: 22px; color: var(--muted); text-transform: uppercase; }
+.summary-card strong { display: block; margin-bottom: 7px; font-size: 2.6rem; font-weight: 400; }
+.section-heading { margin-bottom: 18px; }
+.refresh-button { padding: 10px 15px; border: 1px solid var(--ink); border-radius: 5px; background: var(--ink); color: white; cursor: pointer; font: 700 12px system-ui, sans-serif; }
+.refresh-button:hover { background: var(--green); border-color: var(--green); }
+.nodes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.node-card { padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.node-header { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 26px; }
+.node-id { margin: 0; font-size: 1.45rem; font-weight: 400; }
+.node-badge { padding: 5px 8px; border-radius: 4px; background: var(--green-soft); color: var(--green); font: 700 10px system-ui, sans-serif; text-transform: uppercase; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; }
+.metric span { display: block; margin-bottom: 4px; color: var(--muted); font: 600 10px system-ui, sans-serif; text-transform: uppercase; }
+.metric strong { font-size: 1.35rem; font-weight: 400; }
+.node-footer { margin-top: 22px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font: 11px system-ui, sans-serif; }
+.empty-state { grid-column: 1 / -1; padding: 48px 20px; border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; color: var(--muted); }
+#error-message { color: #b14337; }
+@media (max-width: 720px) { .shell { padding: 28px 16px; } .topbar, .section-heading { align-items: start; flex-direction: column; } .summary-grid { grid-template-columns: 1fr 1fr; margin: 34px 0 48px; } .summary-card { min-height: 130px; padding: 16px; } .summary-card strong { font-size: 2rem; } footer { flex-direction: column; } }
+@media (max-width: 420px) { .summary-grid { grid-template-columns: 1fr; } }

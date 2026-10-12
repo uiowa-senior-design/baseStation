@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F.L.A.S.H. Base Station</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">F.L.A.S.H. / BASE STATION</p>
+        <h1>Field readings</h1>
+        <p class="subtitle">Live conditions from the LoRa sensor mesh.</p>
+      </div>
+      <div class="connection" id="connection" data-state="checking">
+        <span class="status-dot"></span>
+        <span id="connection-label">Checking connection</span>
+      </div>
+    </header>
+
+    <section class="summary-grid" aria-label="System summary">
+      <article class="summary-card">
+        <span class="label">Active nodes</span>
+        <strong id="node-count">--</strong>
+        <span class="muted">reporting sensors</span>
+      </article>
+      <article class="summary-card accent-water">
+        <span class="label">Average water level</span>
+        <strong id="average-level">--</strong>
+        <span class="muted">across latest readings</span>
+      </article>
+      <article class="summary-card accent-battery">
+        <span class="label">Lowest battery</span>
+        <strong id="lowest-battery">--</strong>
+        <span class="muted">volts</span>
+      </article>
+      <article class="summary-card">
+        <span class="label">Radio mode</span>
+        <strong id="radio-mode">--</strong>
+        <span class="muted" id="updated-at">Waiting for update</span>
+      </article>
+    </section>
+
+    <section class="section-heading">
+      <div>
+        <p class="eyebrow">NETWORK VIEW</p>
+        <h2>Sensor nodes</h2>
+      </div>
+      <button class="refresh-button" id="refresh-button" type="button">Refresh now</button>
+    </section>
+
+    <section class="nodes-grid" id="nodes-grid" aria-live="polite">
+      <div class="empty-state">Loading readings...</div>
+    </section>
+
+    <footer>
+      <span>Updates every 5 seconds</span>
+      <span id="error-message" role="status"></span>
+    </footer>
+  </main>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

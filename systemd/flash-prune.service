@@ -1,0 +1,7 @@
+[Unit]
+Description=Prune F.L.A.S.H. Firebase readings older than 30 days
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl -fsS -X DELETE http://127.0.0.1:8000/api/maintenance/prune?days=30

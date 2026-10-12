@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily F.L.A.S.H. Firebase retention cleanup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
