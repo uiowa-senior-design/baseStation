@@ -4,3 +4,5 @@
 .venv/
 database.rules.json
 serviceAccountKey.json
+**/__pycache__/
+*.py[cod]
