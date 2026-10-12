@@ -59,9 +59,9 @@ class RadioReceiver:
     def _run_hardware(self):
         port = os.getenv("LORA_SERIAL_PORT", "/dev/serial0")
         baudrate = int(os.getenv("LORA_BAUDRATE", "9600"))
-
-        logging.basicConfig(level=logging.INFO)
+        node_id = "node-01"
         logger = logging.getLogger(__name__)
+        buffer = bytearray()
 
         try:
             radio = serial.Serial(port, baudrate, timeout=0.5)
@@ -73,18 +73,37 @@ class RadioReceiver:
 
         with radio:
             while not self._stop.is_set():
-                raw_packet = radio.readline()
+                buffer.extend(radio.read(radio.in_waiting or 1))
 
-                if not raw_packet:
-                    continue
+                while len(buffer) >= 3:
+                    start = buffer.find(b"\x01\xff\x04")
 
-                logger.info("Raw LoRa packet: %r", raw_packet)
+                    if start < 0:
+                        del buffer[:-2]
+                        break
 
-                try:
-                    payload = json.loads(raw_packet.decode("utf-8").strip())
-                    reading = SensorReading.model_validate(payload)
-                except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
-                    logger.warning("Ignoring invalid LoRa packet: %s", error)
-                    continue
+                    if start:
+                        del buffer[:start]
 
-                self.storage.insert_reading(reading)
+                    if len(buffer) < 7:
+                        break
+
+                    frame = bytes(buffer[:7])
+                    del buffer[:7]
+
+                    distance_mm = frame[3] | (frame[4] << 8)
+                    sequence = frame[5] | (frame[6] << 8)
+
+                    logger.info(
+                        "Received node=%s distance=%d mm sequence=%d",
+                        node_id,
+                        distance_mm,
+                        sequence,
+                    )
+
+                    self.storage.insert_reading(
+                        SensorReading(
+                            node_id=node_id,
+                            distance_cm=distance_mm / 10.0,
+                        )
+                    )
