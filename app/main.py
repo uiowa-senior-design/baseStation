@@ -4,22 +4,55 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
+import asyncio
+import logging
+
 
 from .models import SensorReading
 from .storage import FirebaseStorage
 from .radio import RadioReceiver
+
 
 storage = FirebaseStorage()
 radio = RadioReceiver(storage)
 web_dir = Path(__file__).resolve().parent.parent / "web"
 
 
+logger = logging.getLogger(__name__)
+
+async def automatic_cleanup():
+    while True:
+        try:
+            deleted = await asyncio.to_thread(
+                storage.prune_older_than, 30
+            )
+            logger.info(
+                "Firebase cleanup completed: %d readings deleted",
+                deleted
+            )
+        except Exception:
+            logger.exception("Firebase cleanup failed")
+
+        await asyncio.sleep(24 * 60 * 60)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     storage.initialize()
     radio.start()
-    yield
-    radio.stop()
+
+    cleanup_task = asyncio.create_task(automatic_cleanup())
+
+    try:
+        yield
+    finally:
+        cleanup_task.cancel()
+
+        try:
+            await cleanup_task
+        except asyncio.CancelledError:
+            pass
+
+        radio.stop()
 
 
 app = FastAPI(
@@ -87,3 +120,24 @@ def prune_old_readings(days: int = 30):
         raise HTTPException(status_code=400, detail="days must be >= 1")
     deleted = storage.prune_older_than(days)
     return {"deleted": deleted, "retention_days": days}
+
+@app.post("/api/nodes/{node_id}/calibrate")
+def calibrate_node(node_id: str):
+    calibration = storage.calibrate_node(node_id)
+
+    if calibration is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No valid distance reading found for this node"
+        )
+
+    return {
+        "calibrated": True,
+        "node_id": node_id,
+        **calibration
+    }
+
+
+@app.get("/api/calibrations")
+def get_calibrations():
+    return storage.get_calibrations()

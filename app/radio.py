@@ -1,9 +1,8 @@
 import os
 import threading
-import time
-import json
 import logging
 import serial
+import re
 
 from .models import SensorReading
 
@@ -58,12 +57,18 @@ class RadioReceiver:
             self._stop.wait(5)
 
     def _run_hardware(self):
-        print("Hardware radio thread started", flush=True)
-        port = os.getenv("LORA_SERIAL_PORT", "/dev/serial0")
-        baudrate = int(os.getenv("LORA_BAUDRATE", "9600"))
-        node_id = "node-01"
         logger = logging.getLogger(__name__)
-        buffer = bytearray()
+        port = os.getenv("LORA_SERIAL_PORT", "/dev/ttyACM0")
+        baudrate = int(os.getenv("LORA_BAUDRATE", "115200"))
+
+        line_buffer = bytearray()
+
+        rx_pattern = re.compile(
+            rb"^RX\s+node\s+(?P<node>\d+)\s+"
+            rb"distance:\s*(?P<distance_mm>\d+(?:\.\d+)?)\s*mm\s*"
+            rb"\(SNR\s*(?P<snr>-?\d+(?:\.\d+)?)\s*,\s*"
+            rb"(?P<hops>\d+)\s*hops\)\s*$"
+        )
 
         try:
             radio = serial.Serial(port, baudrate, timeout=0.5)
@@ -75,37 +80,41 @@ class RadioReceiver:
 
         with radio:
             while not self._stop.is_set():
-                buffer.extend(radio.read(radio.in_waiting or 1))
+                line_buffer.extend(radio.read(radio.in_waiting or 1))
 
-                while len(buffer) >= 3:
-                    start = buffer.find(b"\x01\xff\x04")
+                while b"\n" in line_buffer:
+                    raw_line, _, remainder = line_buffer.partition(b"\n")
+                    line_buffer = bytearray(remainder)
 
-                    if start < 0:
-                        del buffer[:-2]
-                        break
+                    line = raw_line.strip()
+                    match = rx_pattern.match(line)
 
-                    if start:
-                        del buffer[:start]
+                    if not match:
+                        continue
 
-                    if len(buffer) < 7:
-                        break
+                    # Extract node ID from serial input
+                    node_number = int(match.group("node"))
+                    node_id = f"node-{node_number:02d}"
 
-                    frame = bytes(buffer[:7])
-                    del buffer[:7]
+                    # Extract sensor measurements
+                    distance_mm = float(match.group("distance_mm"))
+                    snr = float(match.group("snr"))
+                    relay_hops = int(match.group("hops"))
 
-                    distance_mm = frame[3] | (frame[4] << 8)
-                    sequence = frame[5] | (frame[6] << 8)
-
-                    logger.info(
-                        "Received node=%s distance=%d mm sequence=%d",
-                        node_id,
-                        distance_mm,
-                        sequence,
-                    )
-
+                    # Store reading in Firebase
                     self.storage.insert_reading(
                         SensorReading(
                             node_id=node_id,
                             distance_cm=distance_mm / 10.0,
+                            snr=snr,
+                            relay_hops=relay_hops,
                         )
+                    )
+
+                    logger.info(
+                        "Received node=%s distance=%.1f mm snr=%.1f hops=%d",
+                        node_id,
+                        distance_mm,
+                        snr,
+                        relay_hops,
                     )

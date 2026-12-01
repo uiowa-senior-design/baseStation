@@ -48,10 +48,31 @@ class FirebaseStorage:
 
     def latest_per_node(self):
         data = db.reference("/latest").get() or {}
-        return [
-            value
-            for _, value in sorted(data.items(), key=lambda item: item[0])
-        ]
+        calibrations = self.get_calibrations()
+
+        results = []
+
+        for node_id, reading in sorted(data.items()):
+            calibration = calibrations.get(node_id, {})
+            calibrated_distance = calibration.get("distance_cm")
+            current_distance = reading.get("distance_cm")
+
+            water_height = None
+
+            if calibrated_distance is not None and current_distance is not None:
+                water_height = max(
+                    0.0,
+                    float(calibrated_distance) - float(current_distance)
+                )
+
+            results.append({
+                **reading,
+                "calibrated_distance_cm": calibrated_distance,
+                "calibrated_at": calibration.get("calibrated_at"),
+                "water_height_cm": water_height
+            })
+
+        return results
 
     def for_node(self, node_id: str, limit: int):
         # Query the flat readings collection by node_id.
@@ -89,6 +110,21 @@ class FirebaseStorage:
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         cutoff_ms = int(cutoff.timestamp() * 1000)
 
+        print(f"30-day cutoff: {cutoff_ms}")
+        print(f"Cutoff date: {cutoff.isoformat()}")
+
+        readings = (
+            db.reference("/readings")
+            .order_by_key()
+            .limit_to_first(5)
+            .get()
+            or {}
+        )
+
+        for key, reading in readings.items():
+            timestamp_ms = reading.get("timestamp_ms")
+
+
         old_rows = (
             db.reference("/readings")
             .order_by_child("timestamp_ms")
@@ -103,3 +139,38 @@ class FirebaseStorage:
         updates = {key: None for key in old_rows.keys()}
         db.reference("/readings").update(updates)
         return len(updates)
+
+    def latest_for_node(self, node_id: str):
+        return db.reference(f"/latest/{node_id}").get()
+
+    def calibrate_node(self, node_id: str):
+        latest = self.latest_for_node(node_id)
+
+        if not latest:
+            return None
+
+        distance_cm = latest.get("distance_cm")
+
+        if distance_cm is None:
+            return None
+
+        calibration = {
+            "distance_cm": float(distance_cm),
+            "calibrated_at": datetime.now(timezone.utc).isoformat()
+        }
+
+        db.reference(f"/calibrations/{node_id}").set(calibration)
+
+        return calibration
+
+    def get_calibrations(self):
+        data = db.reference("/calibrations").get() or {}
+
+        if isinstance(data, list):
+            return {
+                str(i): value
+                for i, value in enumerate(data)
+                if value is not None
+            }
+
+        return data

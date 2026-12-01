@@ -4,6 +4,14 @@ const connection = document.querySelector('#connection');
 const connectionLabel = document.querySelector('#connection-label');
 const errorMessage = document.querySelector('#error-message');
 
+function calculateWaterHeight(distance, calibration) {
+    if (distance == null || calibration == null) {
+        return null;
+    }
+
+    return Math.max(0, calibration - distance);
+}
+
 function formatValue(value, suffix = '') {
   return value === null || value === undefined ? '--' : `${Number(value).toFixed(1)}${suffix}`;
 }
@@ -19,7 +27,7 @@ function setConnection(connected, message) {
 }
 
 function renderSummary(nodes, health, readingCount) {
-  const distances = nodes.map(node => node.distance_cm).filter(value => value !== null && value !== undefined);
+  const distances = nodes.map(node => node.water_height_cm).filter(value => value !== null && value !== undefined);
   const average = distances.length ? distances.reduce((sum, value) => sum + value, 0) / distances.length : null;
 
   document.querySelector('#node-count').textContent = nodes.length;
@@ -63,10 +71,13 @@ function renderNodes(nodes, histories) {
     <article class="node-card">
       <div class="node-header">
         <h3 class="node-id">${node.node_id}</h3>
+        <button onclick="calibrateNode('${node.node_id}')">
+          Calibrate
+        </button>
         <span class="node-badge">${(histories[node.node_id] || []).length} readings</span>
       </div>
       <div class="metrics">
-        <div class="metric"><span>Distance</span><strong>${formatValue(node.distance_cm, ' cm')}</strong></div>
+        <div class="metric"><span>Water Height</span><strong>${formatValue(node.water_height_cm, ' cm')}</strong></div>
         <div class="metric"><span>Latest sample</span><strong>${formatTime(node.last_seen)}</strong></div>
       </div>
       <div class="chart-wrap">${buildChart(histories[node.node_id] || [])}</div>
@@ -108,6 +119,20 @@ async function refresh() {
   } finally {
     refreshButton.disabled = false;
   }
+}
+
+async function calibrateNode(nodeId) {
+    const response = await fetch(`/api/nodes/${nodeId}/calibrate`, {
+        method: 'POST'
+    });
+
+    if (!response.ok) {
+        alert('Calibration failed');
+        return;
+    }
+
+    alert('Calibration successful');
+    location.reload();
 }
 
 refreshButton.addEventListener('click', refresh);
