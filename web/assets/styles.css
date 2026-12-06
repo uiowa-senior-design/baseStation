@@ -49,8 +49,8 @@ h2 { margin-bottom: 0; font-size: 2rem; font-weight: 400; }
 .history-chart { display: block; width: 100%; height: 150px; overflow: visible; }
 .chart-axis { stroke: var(--line); stroke-width: 1; }
 .chart-line { fill: none; stroke: var(--blue); stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
-.chart-label { fill: var(--muted); font: 10px system-ui, sans-serif; }
-.chart-label-end { text-anchor: end; }
+.chart-axis-value { fill: var(--muted); font: 10px system-ui, sans-serif; }
+.chart-axis-value-end { text-anchor: end; }
 .chart-empty { min-height: 150px; display: grid; place-items: center; color: var(--muted); font: 12px system-ui, sans-serif; }
 .node-footer { margin-top: 22px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font: 11px system-ui, sans-serif; }
 .empty-state { grid-column: 1 / -1; padding: 48px 20px; border: 1px dashed var(--line); color: var(--muted); text-align: center; }

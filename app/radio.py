@@ -44,13 +44,10 @@ class RadioReceiver:
 
             self.storage.insert_reading(
                 SensorReading(
-                    node_id="demo-node-01",
-                    distance_cm=150.0 - (n % 20),
-                    water_level_cm=50.0 + (n % 20),
-                    battery_v=4.05,
-                    rssi=-82,
+                    node_id="demo-node",
+                    distance_cm=130.0 - ((n - 1) % 20),
                     snr=7.5,
-                    relay_hops=1,
+                    relay_hops=0,
                 )
             )
 
